@@ -1,0 +1,19 @@
+from lessons.python_content import (
+    PRACTICE_TASKS,
+    LESSON_TASK_SETS,
+    LESSON_FLOWS,
+    PYTHON_LESSONS,
+    LESSON_1_VIDEO_URL,
+    LESSON_1_VIDEO_PATH,
+    LESSON_1_VIDEO_PATHS,
+)
+
+from lessons.html_content import (
+    HTML_PRACTICE_TASKS,
+    HTML_LESSON_TASK_SETS,
+    HTML_LESSON_FLOWS,
+    HTML_LESSONS,
+    HTML_LESSON_1_VIDEO_URL,
+    HTML_LESSON_1_VIDEO_PATH,
+    HTML_LESSON_1_VIDEO_PATHS,
+)
