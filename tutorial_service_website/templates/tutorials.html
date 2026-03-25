@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Tutorials - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">All tutorials</h2>
+      <p class="section-subtitle">Curated lessons with clear outcomes and practical guidance.</p>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('search_tutorials') }}">Search API</a>
+  </div>
+
+  <form class="filter-bar" method="get" action="{{ url_for('get_tutorials') }}">
+    <input class="input" type="text" name="q" placeholder="Search tutorials" value="{{ filters.q if filters else '' }}">
+    <select class="input" name="difficulty">
+      <option value="">All levels</option>
+      <option value="Beginner" {% if filters and filters.difficulty == 'Beginner' %}selected{% endif %}>Beginner</option>
+      <option value="Intermediate" {% if filters and filters.difficulty == 'Intermediate' %}selected{% endif %}>Intermediate</option>
+      <option value="Advanced" {% if filters and filters.difficulty == 'Advanced' %}selected{% endif %}>Advanced</option>
+    </select>
+    <select class="input" name="category">
+      <option value="">All categories</option>
+      {% for category in categories %}
+      <option value="{{ category.slug }}" {% if filters and filters.category == category.slug %}selected{% endif %}>
+        {{ category.name }}
+      </option>
+      {% endfor %}
+    </select>
+    <input class="input" type="text" name="tag" placeholder="Tag" value="{{ filters.tag if filters else '' }}">
+    <input class="input" type="text" name="language" placeholder="Language" value="{{ filters.language if filters else '' }}">
+    <button class="btn btn-secondary" type="submit">Filter</button>
+    <a class="btn btn-ghost" href="{{ url_for('get_tutorials') }}">Reset</a>
+  </form>
+
+  <div class="grid">
+    {% for tutorial in tutorials %}
+    <div class="card">
+      <span class="pill">{{ tutorial.difficulty or "All levels" }}</span>
+      <h3 class="card-title">{{ tutorial.title }}</h3>
+      <p class="card-meta">{{ tutorial.description }}</p>
+      <div class="card-meta">Author: {{ tutorial.author or "OSAR Tech" }}</div>
+      <div class="card-meta">Duration: {{ tutorial.duration or "Self paced" }}</div>
+      <div class="card-meta">Views: {{ tutorial.views }}</div>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}">Read tutorial</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>No tutorials available</h3>
+      <p class="section-subtitle">Check back soon for new content.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Go home</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% if pagination and pagination.total_pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}
+    <a class="page-link" href="{{ url_for('get_tutorials', page=pagination.page - 1) }}">Previous</a>
+    {% else %}
+    <span class="page-link disabled">Previous</span>
+    {% endif %}
+    <span class="page-link active">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+    {% if pagination.has_next %}
+    <a class="page-link" href="{{ url_for('get_tutorials', page=pagination.page + 1) }}">Next</a>
+    {% else %}
+    <span class="page-link disabled">Next</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

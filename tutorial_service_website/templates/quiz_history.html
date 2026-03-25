@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Quiz History - {{ tutorial.title }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Quiz history</h2>
+      <p class="section-subtitle">{{ tutorial.title }}</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}#quiz">Retry quiz</a>
+      <a class="btn btn-ghost" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}">Back to lesson</a>
+    </div>
+  </div>
+
+  {% if attempts %}
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Score</th>
+          <th>Result</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for attempt in attempts %}
+        <tr>
+          <td>{{ attempt.created_at.strftime('%Y-%m-%d %H:%M') if attempt.created_at else '' }}</td>
+          <td>{{ attempt.score }}%</td>
+          <td>
+            {% if attempt.passed %}
+            <span class="badge badge-green">Passed</span>
+            {% else %}
+            <span class="badge badge-gray">Not passed</span>
+            {% endif %}
+          </td>
+          <td>
+            <a class="btn btn-ghost" href="{{ url_for('quiz_attempt', slug=tutorial.slug, attempt_id=attempt.id) }}">Review</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No attempts yet</h3>
+    <p class="section-subtitle">Take the quiz to see your history here.</p>
+    <a class="btn btn-primary" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}#quiz">Start quiz</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}Practice Lab - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="vscode-shell">
+    <div class="vscode-topbar">
+      <div class="vscode-title">
+        <span class="badge badge-blue">Practice Lab</span>
+        <span class="card-meta">Local-only sandbox for learning</span>
+      </div>
+      <div class="vscode-actions">
+        <div class="form-group inline">
+          <label for="lang-select">Language</label>
+          <select id="lang-select">
+            <option value="javascript" selected>JavaScript</option>
+            <option value="html">HTML / CSS / JS</option>
+            <option value="python">Python (Pyodide)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="run-btn" type="button">Run code</button>
+        <button class="btn btn-ghost" id="reset-btn" type="button">Reset</button>
+      </div>
+    </div>
+    <div class="vscode-body">
+      <div class="vscode-editor">
+        <textarea id="code-editor" class="editor" spellcheck="false"></textarea>
+      </div>
+      <div class="vscode-terminal">
+        <div class="output-tabs">
+          <button class="btn btn-ghost tab-btn active" data-target="console">Terminal</button>
+          <button class="btn btn-ghost tab-btn" data-target="preview">Preview</button>
+        </div>
+        <pre id="console-output" class="console-output"></pre>
+        <iframe id="preview-frame" class="preview-frame" title="Preview"></iframe>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+<script>
+  const editor = document.getElementById('code-editor');
+  const runBtn = document.getElementById('run-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const langSelect = document.getElementById('lang-select');
+  const consoleOutput = document.getElementById('console-output');
+  const previewFrame = document.getElementById('preview-frame');
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  let pyodideReady = null;
+
+  const templates = {
+    javascript: `// JavaScript practice\n// Tip: use console.log to print output\nconst greeting = "Hello from OSAR Tech";\nconsole.log(greeting);\n`,
+    html: `<!-- HTML / CSS / JS practice -->\n<!doctype html>\n<html>\n  <head>\n    <style>\n      body { font-family: Arial, sans-serif; padding: 20px; }\n      h1 { color: #1d4ed8; }\n      button { padding: 10px 16px; border-radius: 6px; border: none; background: #f59e0b; }\n    </style>\n  </head>\n  <body>\n    <h1>Welcome to Practice Lab</h1>\n    <p>Edit the HTML, CSS, and JS to see changes live.</p>\n    <button onclick="alert('Nice work!')">Click me</button>\n  </body>\n</html>\n`,
+    python: `# Python practice (runs in your browser)\n# Tip: use print() to show output\nname = "OSAR Tech"\nprint(f"Hello, {name}!")\n`
+  };
+
+  function setActiveTab(target) {
+    tabButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.target === target);
+    });
+    consoleOutput.style.display = target === 'console' ? 'block' : 'none';
+    previewFrame.style.display = target === 'preview' ? 'block' : 'none';
+  }
+
+  function resetEditor() {
+    const mode = langSelect.value;
+    editor.value = templates[mode];
+    consoleOutput.textContent = '';
+    previewFrame.srcdoc = '';
+  }
+
+  function runJavascript(code) {
+    consoleOutput.textContent = '';
+    const logs = [];
+    const originalLog = console.log;
+    const originalError = console.error;
+    console.log = (...args) => logs.push(args.join(' '));
+    console.error = (...args) => logs.push('Error: ' + args.join(' '));
+    try {
+      const result = new Function(code);
+      result();
+    } catch (error) {
+      logs.push('Error: ' + error.message);
+    } finally {
+      console.log = originalLog;
+      console.error = originalError;
+    }
+    consoleOutput.textContent = logs.join('\n');
+  }
+
+  function runHtml(code) {
+    previewFrame.srcdoc = code;
+    setActiveTab('preview');
+  }
+
+  async function loadPyodideIfNeeded() {
+    if (!pyodideReady) {
+      consoleOutput.textContent = 'Loading Python runtime...';
+      pyodideReady = loadPyodide({
+        indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/'
+      });
+    }
+    return pyodideReady;
+  }
+
+  async function runPython(code) {
+    setActiveTab('console');
+    consoleOutput.textContent = '';
+    const pyodide = await loadPyodideIfNeeded();
+    let output = '';
+    pyodide.setStdout({
+      batched: (text) => {
+        output += text;
+      }
+    });
+    pyodide.setStderr({
+      batched: (text) => {
+        output += text;
+      }
+    });
+    try {
+      await pyodide.runPythonAsync(code);
+      consoleOutput.textContent = output || 'Execution finished with no output.';
+    } catch (error) {
+      consoleOutput.textContent = output + '\nError: ' + error.message;
+    }
+  }
+
+  runBtn.addEventListener('click', () => {
+    const mode = langSelect.value;
+    const code = editor.value;
+    if (mode === 'javascript') {
+      setActiveTab('console');
+      runJavascript(code);
+    } else if (mode === 'html') {
+      runHtml(code);
+    } else {
+      runPython(code);
+    }
+  });
+
+  resetBtn.addEventListener('click', resetEditor);
+  langSelect.addEventListener('change', resetEditor);
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.target));
+  });
+
+  resetEditor();
+</script>
+{% endblock %}

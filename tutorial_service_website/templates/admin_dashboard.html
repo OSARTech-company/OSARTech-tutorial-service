@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Super Admin Dashboard - OSAR Tech{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Super admin overview</h1>
+    <p>Monitor platform activity, manage users, and track growth signals from one place.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('admin_tutorials') }}">Manage tutorials</a>
+      <a class="btn btn-secondary" href="{{ url_for('admin_videos') }}">Manage lesson videos</a>
+      <a class="btn btn-ghost" href="{{ url_for('media_health') }}" target="_blank">Media health</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin_categories') }}">Manage categories</a>
+      <a class="btn btn-ghost" href="{{ url_for('admin_tags') }}">Manage tags</a>
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>Platform health</h3>
+    <p>Live snapshot of active users and enrollments.</p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Active users</div>
+        <div class="value">{{ data.counts.active_users }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Active enrollments</div>
+        <div class="value">{{ data.counts.active_enrollments }}</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Unread alerts</div>
+        <div class="value">{{ data.counts.unread_notifications }}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Core metrics</h2>
+      <p class="section-subtitle">A quick snapshot across the platform.</p>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="label">Users</div>
+      <div class="value">{{ data.counts.users }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Categories</div>
+      <div class="value">{{ data.counts.categories }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Tutorials</div>
+      <div class="value">{{ data.counts.tutorials }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Published</div>
+      <div class="value">{{ data.counts.published_tutorials }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Drafts</div>
+      <div class="value">{{ data.counts.draft_tutorials }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Enrollments</div>
+      <div class="value">{{ data.counts.enrollments }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Highlights (last 7 days)</h2>
+      <p class="section-subtitle">Weekly momentum and learning activity.</p>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">New users</h3>
+      <p class="card-meta">{{ data.highlights.new_users_7d }} new accounts</p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">New enrollments</h3>
+      <p class="card-meta">{{ data.highlights.new_enrollments_7d }} enrollments</p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Completions</h3>
+      <p class="card-meta">{{ data.highlights.completions_7d }} completed tutorials</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">Learning analytics</h3>
+      <div class="divider"></div>
+      <p class="card-meta">Completion rate: <strong>{{ data.analytics.completion_rate }}%</strong></p>
+      <p class="card-meta">Average quiz score: <strong>{{ data.analytics.avg_quiz_score }}%</strong></p>
+      <p class="card-meta">Quiz pass rate: <strong>{{ data.analytics.quiz_pass_rate }}%</strong></p>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Drop-off risk tutorials</h3>
+      <div class="divider"></div>
+      {% if data.low_completion_tutorials %}
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Started</th>
+            <th>Completed</th>
+            <th>Rate</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tut in data.low_completion_tutorials %}
+          <tr>
+            <td>{{ tut.title }}</td>
+            <td>{{ tut.started }}</td>
+            <td>{{ tut.completed }}</td>
+            <td>{{ tut.completion_percent }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="card-meta">Not enough data yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">Activity feed</h3>
+      {% if data.activity %}
+      <div class="divider"></div>
+      {% for item in data.activity %}
+      <div class="card-meta">{{ item.label }}</div>
+      <div class="card-meta">{{ item.meta }} | {{ item.timestamp }}</div>
+      <div class="divider"></div>
+      {% endfor %}
+      {% else %}
+      <p class="card-meta">No recent activity.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <h3 class="card-title">User management</h3>
+      <div class="divider"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Status</th>
+            <th>Role</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in data.users %}
+          <tr>
+            <td>
+              <strong>{{ user.username }}</strong><br>
+              <span class="card-meta">{{ user.email }}</span>
+            </td>
+            <td>
+              {% if user.is_active %}
+              <span class="badge badge-green">Active</span>
+              {% else %}
+              <span class="badge badge-gray">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if user.is_super_admin %}
+              <span class="badge badge-amber">Super Admin</span>
+              {% else %}
+              <span class="badge badge-blue">User</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="table-actions">
+                <form method="post" action="/admin/users/{{ user.id }}/toggle-active">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-ghost" type="submit">Toggle active</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">Recent tutorials</h3>
+      <div class="divider"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tut in data.recent.tutorials %}
+          <tr>
+            <td>{{ tut.title }}</td>
+            <td>{{ "Published" if tut.is_published else "Draft" }}</td>
+            <td>{{ tut.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Recent enrollments</h3>
+      <div class="divider"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Plan</th>
+            <th>Language</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for enr in data.recent.enrollments %}
+          <tr>
+            <td>{{ enr.study_plan }}</td>
+            <td>{{ enr.language }}</td>
+            <td>{{ enr.status }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">Recent users</h3>
+      <div class="divider"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Email</th>
+            <th>Joined</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in data.recent.users %}
+          <tr>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td>{{ user.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Top tutorials</h3>
+      <div class="divider"></div>
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Views</th>
+            <th>Added</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tut in data.top_tutorials %}
+          <tr>
+            <td>{{ tut.title }}</td>
+            <td>{{ tut.views }}</td>
+            <td>{{ tut.created_at }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Choose Lesson Format - {{ tutorial.title }}{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>{{ tutorial.title }}</h1>
+    <p>{{ tutorial.description }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="{{ url_for('get_tutorials') }}">Back to tutorials</a>
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>Choose your learning style</h3>
+    <p>Pick the format you prefer for this lesson.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="grid">
+    <div class="card">
+      <h3 class="card-title">Written Tutorial</h3>
+      <p class="card-meta">Step-by-step notes with tasks and code practice.</p>
+      <div class="card-actions">
+        <a class="btn btn-primary" href="{{ url_for(written_endpoint, slug=tutorial.slug) }}">Start written lesson</a>
+      </div>
+    </div>
+    <div class="card">
+      <h3 class="card-title">Video Tutorial</h3>
+      <p class="card-meta">Watch the lesson video while you practice in the editor.</p>
+      <div class="card-actions">
+        {% if has_video %}
+        <a class="btn btn-secondary" href="{{ url_for(video_endpoint, slug=tutorial.slug) }}">Watch video lesson</a>
+        {% else %}
+        <span class="card-meta">No video yet for this lesson.</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

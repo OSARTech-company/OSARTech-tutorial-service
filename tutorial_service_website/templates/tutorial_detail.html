@@ -1,0 +1,1072 @@
+{% extends "base.html" %}
+{% block title %}{{ tutorial.title }} - OSAR Tech{% endblock %}
+{% block body_class %}lesson-immersive{% endblock %}
+{% block content %}
+{% if not lesson_flow and not practice_task %}
+<section class="hero">
+  <div>
+    <h1>{{ tutorial.title }}</h1>
+    <p>{{ tutorial.description }}</p>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="{{ url_for('get_tutorials') }}">Back to tutorials</a>
+      <a class="btn btn-secondary" href="{{ url_for('download_tutorial', slug=tutorial.slug) }}">Download lesson</a>
+      <form method="post" action="{{ url_for('toggle_favorite', slug=tutorial.slug) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-ghost" type="submit">
+          {% if is_favorite %}
+          Remove favorite
+          {% else %}
+          Add to favorites
+          {% endif %}
+        </button>
+      </form>
+      <form method="post" action="{{ url_for('complete_tutorial', slug=tutorial.slug) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-primary" type="submit">
+          {% if progress and progress.status == 'completed' %}
+          Completed
+          {% else %}
+          Mark as completed
+          {% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>Details</h3>
+    <p>Author: {{ tutorial.author or "OSAR Tech" }}</p>
+    <p>Difficulty: {{ tutorial.difficulty or "All levels" }}</p>
+    <p>Duration: {{ tutorial.duration or "Self paced" }}</p>
+    <p>Views: {{ tutorial.views }}</p>
+    {% if progress_summary %}
+    <div class="divider"></div>
+    <p><strong>Progress:</strong> {{ progress_summary.completed }} / {{ progress_summary.total }} lessons</p>
+    <div class="progress-bar">
+      <span style="width: {{ progress_summary.percent }}%"></span>
+    </div>
+    {% if progress_summary.next_incomplete %}
+    <p class="card-meta">Next up: {{ progress_summary.next_incomplete.title }}</p>
+    <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=progress_summary.next_incomplete.slug) }}">Go to next lesson</a>
+    {% else %}
+    <p class="card-meta">All lessons completed.</p>
+    {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  {% if lesson_flow or practice_task or view_mode == 'video' %}
+  <div class="welcome-overlay" id="welcome-overlay">
+    <div class="welcome-card">
+      <span class="pill">{{ tutorial.title }}</span>
+      <h2>Welcome!</h2>
+      <p>Get ready to learn, practice, and level up step by step.</p>
+    </div>
+  </div>
+  {% set has_video = lesson_flow and (lesson_flow.video_paths or lesson_flow.video_path or lesson_flow.video_url) %}
+  <div class="lesson-split lesson-immersive-layout" id="lesson-split">
+    <div class="lesson-editor">
+      <div class="vscode-shell">
+        <div class="vscode-topbar">
+          <div class="vscode-title">
+            <span class="badge badge-blue">Lesson Lab</span>
+            <span class="card-meta">Run your code to unlock the next step.</span>
+          </div>
+          <div class="vscode-actions">
+            <label class="form-group inline">
+              <input type="checkbox" id="auto-advance-toggle" checked>
+              <span class="card-meta">Auto-advance</span>
+            </label>
+            <button class="btn btn-ghost" id="toggle-terminal" type="button">Toggle terminal</button>
+            <button class="btn btn-primary" id="run-btn" type="button">Run code</button>
+            <button class="btn btn-ghost" id="reset-btn" type="button">Reset</button>
+            <span class="status-pill" id="status-pill">Waiting...</span>
+          </div>
+        </div>
+        <div class="vscode-body">
+          <div class="vscode-editor">
+            <div class="editor-shell">
+              <div id="line-numbers" class="line-numbers" aria-hidden="true"></div>
+              <textarea id="code-editor" class="editor" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="vscode-resizer" id="terminal-resizer" aria-hidden="true"></div>
+          <div class="vscode-terminal">
+            <div class="output-tabs">
+              <button class="btn btn-ghost tab-btn active" data-target="console">Terminal</button>
+              <button class="btn btn-ghost tab-btn" data-target="attempts">Attempts</button>
+            </div>
+            <div class="console-summary-row">
+              <div id="console-summary" class="console-summary hidden"></div>
+              <button class="btn btn-ghost console-toggle hidden" id="console-toggle" type="button">Show details</button>
+            </div>
+            <pre id="console-output" class="console-output"></pre>
+            <div id="attempts-panel" class="attempts-panel hidden">
+              <div class="attempts-header">
+                <strong>Saved attempts</strong>
+                <button class="btn btn-ghost" id="clear-attempts" type="button">Clear</button>
+              </div>
+              <div id="attempts-list" class="attempts-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% if view_mode == 'video' %}
+    <aside class="lesson-video-pane">
+      {% if has_video and lesson_flow.video_paths %}
+      <div class="lesson-video-card">
+        <h3 class="card-title">Lesson videos</h3>
+        <div class="lesson-video-grid">
+          {% for path in lesson_flow.video_paths %}
+          <div class="lesson-video">
+            <video controls>
+              <source src="{{ url_for('static', filename=path) }}" type="video/mp4">
+              Your browser does not support the video tag.
+            </video>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% elif has_video and lesson_flow.video_path %}
+      <div class="lesson-video-card">
+        <h3 class="card-title">Lesson video</h3>
+        <div class="lesson-video">
+          <video controls>
+            <source src="{{ url_for('static', filename=lesson_flow.video_path) }}" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+      </div>
+      {% elif has_video and lesson_flow.video_url %}
+      <div class="lesson-video-card">
+        <h3 class="card-title">Lesson video</h3>
+        <div class="lesson-video">
+          <iframe
+            src="{{ lesson_flow.video_url }}"
+            title="Lesson video"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </div>
+      {% else %}
+      <div class="lesson-video-card">
+        <h3 class="card-title">Lesson video</h3>
+        <p class="card-meta">No video has been added for this lesson yet.</p>
+      </div>
+      {% endif %}
+    </aside>
+    {% else %}
+    {% set mode = view_mode if view_mode else 'written' %}
+    <aside class="lesson-notes">
+      <div class="lesson-notes-card">
+        <div class="lesson-step-header">
+          <div>
+            <h2 class="section-title" id="flow-title"></h2>
+            <p class="card-meta" id="flow-step"></p>
+          </div>
+          <div class="lesson-nav">
+            <button class="btn btn-ghost" id="prev-step" type="button">Previous</button>
+            <button class="btn btn-secondary" id="next-step" type="button">Next</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="lesson-tabs">
+          <button class="lesson-tab active" data-tab="instructions" type="button">Instructions</button>
+          <button class="lesson-tab" data-tab="hints" type="button">Hints</button>
+          <button class="lesson-tab" data-tab="solution" type="button">Solution</button>
+        </div>
+        <div class="lesson-panel active" id="panel-instructions">
+          <div class="card-meta lesson-content" id="flow-body"></div>
+        </div>
+        <div class="lesson-panel" id="panel-hints">
+          <p class="card-meta" id="flow-hint">Hints will show here.</p>
+          <button class="btn btn-ghost" id="reveal-hint" type="button">Reveal hint</button>
+        </div>
+        <div class="lesson-panel" id="panel-solution">
+          <p class="card-meta" id="flow-solution">Solutions stay hidden until you ask.</p>
+          <button class="btn btn-ghost" id="reveal-solution" type="button">Reveal solution</button>
+        </div>
+      </div>
+      <div class="lesson-notes-card" id="flow-task-card">
+        <h3 class="card-title">Practice task</h3>
+        <p class="card-meta" id="flow-task-instruction"></p>
+        <div class="lesson-expected">
+          <span class="badge badge-amber">Expected output</span>
+          <code id="flow-task-output"></code>
+        </div>
+        <div class="lesson-inline-check" id="inline-validation">
+          <span class="badge badge-gray" id="inline-status">Waiting</span>
+          <div>
+            <p class="card-meta">Actual output</p>
+            <code id="inline-output">Run your code to compare.</code>
+          </div>
+        </div>
+        <div class="lesson-next">
+          {% if next_tutorial %}
+          <a class="btn btn-secondary btn-block" id="next-btn" href="{{ url_for(video_endpoint if mode == 'video' else written_endpoint, slug=next_tutorial.slug) }}">Next lesson</a>
+          {% else %}
+          <span class="card-meta">No next lesson yet. Great work finishing this one!</span>
+          {% endif %}
+        </div>
+      </div>
+    </aside>
+    {% endif %}
+  </div>
+  {% elif practice_task %}
+  <div class="lesson-split">
+    <aside class="lesson-notes">
+      <div class="lesson-notes-card">
+        <h2 class="section-title">Lesson notes</h2>
+        <div class="divider"></div>
+        <div class="card-meta lesson-content">
+          {{ rendered_content | safe }}
+        </div>
+      </div>
+      <div class="lesson-notes-card">
+        <h3 class="card-title">Practice task</h3>
+        <p class="card-meta">{{ practice_task.instruction }}</p>
+        <div class="lesson-expected">
+          <span class="badge badge-amber">Expected output</span>
+          <code>{{ practice_task.expected_output }}</code>
+        </div>
+        <div class="lesson-next">
+          {% if next_tutorial %}
+          <a class="btn btn-secondary btn-block" id="next-btn" href="{{ url_for('tutorial_detail', slug=next_tutorial.slug) }}">Next lesson</a>
+          {% else %}
+          <span class="card-meta">No next lesson yet. Great work finishing this one!</span>
+          {% endif %}
+        </div>
+      </div>
+    </aside>
+    <div class="lesson-editor">
+      <div class="vscode-shell">
+        <div class="vscode-topbar">
+          <div class="vscode-title">
+            <span class="badge badge-blue">Lesson Lab</span>
+            <span class="card-meta">Run your code to unlock the next lesson.</span>
+          </div>
+          <div class="vscode-actions">
+            <button class="btn btn-primary" id="run-btn" type="button">Run code</button>
+            <button class="btn btn-ghost" id="reset-btn" type="button">Reset</button>
+            <span class="status-pill" id="status-pill">Waiting...</span>
+          </div>
+        </div>
+        <div class="vscode-body">
+          <div class="vscode-editor">
+            <textarea id="code-editor" class="editor" spellcheck="false"></textarea>
+          </div>
+          <div class="vscode-terminal">
+            <div class="output-tabs">
+              <button class="btn btn-ghost tab-btn active" data-target="console">Terminal</button>
+            </div>
+            <pre id="console-output" class="console-output"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <h2 class="section-title">Tutorial content</h2>
+    <div class="divider"></div>
+    <div class="card-meta">
+      {{ rendered_content | safe }}
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+{% if not lesson_flow and not practice_task %}
+<section class="section">
+  <div class="card">
+    <h3 class="card-title">Keep going</h3>
+    <div class="card-actions">
+      {% if prev_tutorial %}
+      <a class="btn btn-ghost" href="{{ url_for('tutorial_detail', slug=prev_tutorial.slug) }}">Previous: {{ prev_tutorial.title }}</a>
+      {% endif %}
+      {% if next_tutorial %}
+      <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=next_tutorial.slug) }}">Next: {{ next_tutorial.title }}</a>
+      {% endif %}
+      {% if not prev_tutorial and not next_tutorial %}
+      <span class="card-meta">No more tutorials to navigate.</span>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if tags and not lesson_flow and not practice_task %}
+<section class="section">
+  <div class="card">
+    <h3 class="card-title">Tags</h3>
+    <div class="card-actions">
+      {% for tag in tags %}
+      <span class="tag">{{ tag.name }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if quiz_questions and not lesson_flow and not practice_task %}
+<section class="section" id="quiz">
+  <div class="card">
+    <h3 class="card-title">Lesson quiz</h3>
+    <p class="card-meta">Pass score: 70% (auto marks completion).</p>
+    {% if last_attempt %}
+    <div class="quiz-summary">
+      <span class="badge {% if last_attempt.passed %}badge-green{% else %}badge-gray{% endif %}">
+        Last score: {{ last_attempt.score }}%
+      </span>
+      <a class="btn btn-ghost" href="{{ url_for('quiz_attempt', slug=tutorial.slug, attempt_id=last_attempt.id) }}">Review last attempt</a>
+      <a class="btn btn-ghost" href="{{ url_for('quiz_history', slug=tutorial.slug) }}">Quiz history</a>
+    </div>
+    {% else %}
+    <div class="quiz-summary">
+      <span class="card-meta">No attempts yet.</span>
+      <a class="btn btn-ghost" href="{{ url_for('quiz_history', slug=tutorial.slug) }}">View history</a>
+    </div>
+    {% endif %}
+    <form method="post" action="{{ url_for('submit_quiz', slug=tutorial.slug) }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% for q in quiz_questions %}
+      <div class="quiz-item">
+        <p><strong>{{ loop.index }}. {{ q.question }}</strong></p>
+        {% set options = q.options_json | loads %}
+        <div class="quiz-options">
+          {% for option in options %}
+          <label class="quiz-option">
+            <input type="radio" name="q_{{ q.id }}" value="{{ loop.index0 }}" required>
+            {{ option }}
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      <button class="btn btn-primary" type="submit">Submit quiz</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if current_user.is_authenticated and not lesson_flow and not practice_task %}
+<section class="section">
+  <div class="card">
+    <h3 class="card-title">My lesson notes</h3>
+    <form method="post" action="{{ url_for('save_lesson_note', slug=tutorial.slug) }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="note">Save your notes for this lesson</label>
+        <textarea id="note" name="note" rows="5" placeholder="Write your notes here..." required>{{ lesson_note.content if lesson_note else '' }}</textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Save note</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+
+{% if not lesson_flow and not practice_task %}
+<section class="section">
+  <div class="card">
+    <h3 class="card-title">Comments</h3>
+    <form method="post" action="{{ url_for('add_comment', slug=tutorial.slug) }}" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="content">Add a comment</label>
+        <textarea id="content" name="content" rows="4" placeholder="Share your thoughts or ask a question..." required></textarea>
+      </div>
+      <button class="btn btn-primary" type="submit">Post comment</button>
+    </form>
+    <div class="divider"></div>
+    {% if comments %}
+    <div class="comment-list">
+      {% for comment in comments %}
+      <div class="comment-item">
+        <div class="comment-meta">
+          <strong>{{ comment.user.username }}</strong>
+          <span class="card-meta">{{ comment.created_at.strftime('%Y-%m-%d %H:%M') if comment.created_at else '' }}</span>
+        </div>
+        <p class="card-meta">{{ comment.content | e }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="card-meta">No comments yet. Be the first to start the conversation.</p>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{% if lesson_flow or practice_task %}
+<script src="https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js"></script>
+<script>
+  const editor = document.getElementById('code-editor');
+  const runBtn = document.getElementById('run-btn');
+  const resetBtn = document.getElementById('reset-btn');
+  const consoleOutput = document.getElementById('console-output');
+  const consoleSummary = document.getElementById('console-summary');
+  const lineNumbers = document.getElementById('line-numbers');
+  const consoleToggle = document.getElementById('console-toggle');
+  const statusPill = document.getElementById('status-pill');
+  const nextBtn = document.getElementById('next-btn');
+  const csrfToken = {{ csrf_token() | tojson }};
+  const tutorialId = {{ tutorial.id | tojson }};
+  const lessonSlug = {{ tutorial.slug | tojson }};
+  const viewMode = {{ view_mode | tojson if view_mode is defined else '"written"' }};
+  const lessonFlow = {{ lesson_flow | tojson }};
+  const fallbackTask = {{ practice_task | tojson }};
+  let pyodideReady = null;
+  let autoAdvanceTriggered = false;
+  let currentExpected = '';
+  let flowIndex = 0;
+  let stepSuccesses = [];
+  let attempts = [];
+  let lessonStart = Date.now();
+  let errorLine = null;
+  let lastConsoleDetails = '';
+  const RUN_TIMEOUT_MS = 12000;
+  let flowSteps = Array.isArray(lessonFlow && lessonFlow.steps) && lessonFlow.steps.length > 0 ? lessonFlow.steps : null;
+  const flowTitleEl = document.getElementById('flow-title');
+  const flowStepEl = document.getElementById('flow-step');
+  const flowBodyEl = document.getElementById('flow-body');
+  const flowTaskCard = document.getElementById('flow-task-card');
+  const flowTaskInstruction = document.getElementById('flow-task-instruction');
+  const flowTaskOutput = document.getElementById('flow-task-output');
+  const prevStepBtn = document.getElementById('prev-step');
+  const nextStepBtn = document.getElementById('next-step');
+  const welcomeOverlay = document.getElementById('welcome-overlay');
+  const progressTitleEl = document.getElementById('progress-title');
+  const progressStepEl = document.getElementById('progress-step');
+  const progressCountEl = document.getElementById('progress-count');
+  const progressBarEl = document.getElementById('lesson-progress-bar');
+  const progressCheckpointEl = document.getElementById('progress-checkpoint');
+  const lessonTimerEl = document.getElementById('lesson-timer');
+  const lessonOutlineList = document.getElementById('lesson-outline-list');
+  const flowHintEl = document.getElementById('flow-hint');
+  const flowSolutionEl = document.getElementById('flow-solution');
+  const revealHintBtn = document.getElementById('reveal-hint');
+  const revealSolutionBtn = document.getElementById('reveal-solution');
+  const lessonTabs = document.querySelectorAll('.lesson-tab');
+  const lessonPanels = document.querySelectorAll('.lesson-panel');
+  const inlineStatus = document.getElementById('inline-status');
+  const inlineOutput = document.getElementById('inline-output');
+  const autoAdvanceToggle = document.getElementById('auto-advance-toggle');
+  const focusBtn = document.getElementById('focus-btn');
+  const lessonSplit = document.getElementById('lesson-split');
+  const resizer = document.getElementById('lesson-resizer');
+  const terminalResizer = document.getElementById('terminal-resizer');
+  const vscodeBody = document.querySelector('.vscode-body');
+  const toggleTerminalBtn = document.getElementById('toggle-terminal');
+  const attemptsPanel = document.getElementById('attempts-panel');
+  const attemptsList = document.getElementById('attempts-list');
+  const clearAttemptsBtn = document.getElementById('clear-attempts');
+  const outputTabs = document.querySelectorAll('.output-tabs .tab-btn');
+  let lastTerminalSize = null;
+
+  function normalizeOutput(value) {
+    return (value || '').replace(/\r\n/g, '\n').trim();
+  }
+
+  function updateLineNumbers() {
+    if (!lineNumbers || !editor) {
+      return;
+    }
+    const value = editor.value || '';
+    const trimmed = value.endsWith('\n') ? value.slice(0, -1) : value;
+    const count = trimmed.length ? trimmed.split('\n').length : 1;
+    const numbers = Array.from({ length: count }, (_, i) => {
+      const lineIndex = i + 1;
+      const cls = errorLine === lineIndex ? 'line-error' : '';
+      return `<span class="${cls}">${lineIndex}</span>`;
+    }).join('');
+    lineNumbers.innerHTML = numbers;
+  }
+
+  function setStatus(text, status) {
+    statusPill.textContent = text;
+    statusPill.dataset.status = status || 'idle';
+  }
+
+  function setConsoleState(state) {
+    if (!consoleOutput) {
+      return;
+    }
+    consoleOutput.classList.remove('error', 'success');
+    if (state) {
+      consoleOutput.classList.add(state);
+    }
+  }
+
+  function setConsoleDetailsVisibility(show) {
+    if (!consoleOutput || !consoleToggle) {
+      return;
+    }
+    if (show) {
+      consoleOutput.classList.remove('hidden');
+      consoleToggle.textContent = 'Hide details';
+      consoleToggle.dataset.expanded = 'true';
+    } else {
+      consoleOutput.classList.add('hidden');
+      consoleToggle.textContent = 'Show details';
+      consoleToggle.dataset.expanded = 'false';
+    }
+  }
+
+  function setConsoleSummary(text, kind) {
+    if (!consoleSummary) {
+      return;
+    }
+    if (!text) {
+      consoleSummary.classList.add('hidden');
+      consoleSummary.textContent = '';
+      consoleSummary.dataset.kind = '';
+      if (consoleToggle) {
+        consoleToggle.classList.add('hidden');
+      }
+      return;
+    }
+    consoleSummary.classList.remove('hidden');
+    consoleSummary.textContent = text;
+    consoleSummary.dataset.kind = kind || 'error';
+    if (consoleToggle) {
+      consoleToggle.classList.toggle('hidden', kind !== 'error');
+    }
+  }
+
+  function extractErrorInfo(text) {
+    const lines = (text || '').split('\n').filter(Boolean);
+    let lineNumber = null;
+    lines.forEach((line) => {
+      const match = line.match(/File \"<exec>\", line (\d+)/) || line.match(/File \"<stdin>\", line (\d+)/);
+      if (match) {
+        lineNumber = Number(match[1]);
+      }
+    });
+    let summary = '';
+    for (let i = lines.length - 1; i >= 0; i -= 1) {
+      if (lines[i].includes('Error') || lines[i].includes('Exception')) {
+        summary = lines[i];
+        break;
+      }
+    }
+    if (!summary && lines.length) {
+      summary = lines[lines.length - 1];
+    }
+    return { summary, lineNumber, details: lines.join('\n') };
+  }
+
+  async function saveLessonProgress() {
+    if (!tutorialId) {
+      return;
+    }
+    try {
+      await fetch(`/progress/${tutorialId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({ status: 'in_progress' })
+      });
+    } catch (error) {
+      // Silent fail; progress will still save on completion.
+    }
+  }
+
+  function setInlineStatus(text, status) {
+    if (!inlineStatus) {
+      return;
+    }
+    inlineStatus.textContent = text;
+    inlineStatus.className = 'badge ' + (status ? `badge-${status}` : 'badge-gray');
+  }
+
+  function updateProgress() {
+    if (!flowSteps) {
+      return;
+    }
+    if (progressTitleEl) {
+      progressTitleEl.textContent = flowTitleEl.textContent || '';
+    }
+    if (progressStepEl) {
+      progressStepEl.textContent = flowStepEl.textContent || '';
+    }
+    if (progressCountEl) {
+      progressCountEl.textContent = `${flowIndex + 1}/${flowSteps.length}`;
+    }
+    const percent = Math.round(((flowIndex + 1) / flowSteps.length) * 100);
+    if (progressBarEl) {
+      progressBarEl.style.width = `${percent}%`;
+    }
+    const checkpoint = flowSteps[flowIndex] && flowSteps[flowIndex].task ? 'Checkpoint' : 'Learn';
+    if (progressCheckpointEl) {
+      progressCheckpointEl.textContent = `${checkpoint} ${flowIndex + 1}`;
+    }
+  }
+
+  function updateTimer() {
+    const elapsed = Math.floor((Date.now() - lessonStart) / 1000);
+    const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const seconds = String(elapsed % 60).padStart(2, '0');
+    if (lessonTimerEl) {
+      lessonTimerEl.textContent = `${minutes}:${seconds}`;
+    }
+  }
+
+  function updateOutline() {
+    if (!lessonOutlineList || !flowSteps) {
+      return;
+    }
+    lessonOutlineList.innerHTML = '';
+    flowSteps.forEach((step, index) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'lesson-outline-item' + (index === flowIndex ? ' active' : '');
+      item.textContent = step.title || `Step ${index + 1}`;
+      if (step.task) {
+        const tag = document.createElement('span');
+        tag.className = 'checkpoint-tag';
+        tag.textContent = 'Checkpoint';
+        item.appendChild(tag);
+      }
+      item.addEventListener('click', () => {
+        flowIndex = index;
+        renderFlowStep(flowIndex);
+      });
+      lessonOutlineList.appendChild(item);
+    });
+  }
+
+  function setPanel(tabName) {
+    lessonTabs.forEach((tab) => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    lessonPanels.forEach((panel) => {
+      panel.classList.toggle('active', panel.id === `panel-${tabName}`);
+    });
+  }
+
+  function updateAttempts() {
+    if (!attemptsList) {
+      return;
+    }
+    attemptsList.innerHTML = '';
+    const recent = attempts.slice(-6).reverse();
+    if (!recent.length) {
+      const empty = document.createElement('p');
+      empty.className = 'card-meta';
+      empty.textContent = 'No attempts yet.';
+      attemptsList.appendChild(empty);
+      return;
+    }
+    recent.forEach((attempt) => {
+      const row = document.createElement('div');
+      row.className = 'attempt-item';
+      row.innerHTML = `
+        <div>
+          <strong>${attempt.status}</strong>
+          <span class="card-meta">${attempt.time}</span>
+        </div>
+        <code>${attempt.output}</code>
+      `;
+      attemptsList.appendChild(row);
+    });
+  }
+
+  async function loadPyodideIfNeeded() {
+    if (!pyodideReady) {
+      consoleOutput.textContent = 'Loading Python runtime...';
+      pyodideReady = loadPyodide({
+        indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/'
+      });
+    }
+    return pyodideReady;
+  }
+
+  async function runPython(code) {
+    setStatus('Running...', 'running');
+    consoleOutput.textContent = '';
+    setConsoleState(null);
+    setConsoleSummary(null);
+    errorLine = null;
+    lastConsoleDetails = '';
+    updateLineNumbers();
+    const pyodide = await loadPyodideIfNeeded();
+    let output = '';
+    pyodide.setStdout({
+      batched: (text) => {
+        output += text;
+      }
+    });
+    pyodide.setStderr({
+      batched: (text) => {
+        output += text;
+      }
+    });
+    try {
+      await Promise.race([
+        pyodide.runPythonAsync(code),
+        new Promise((_, reject) => {
+          setTimeout(() => reject(new Error(`Execution timed out after ${RUN_TIMEOUT_MS / 1000}s`)), RUN_TIMEOUT_MS);
+        })
+      ]);
+      const finalOutput = output || 'Execution finished with no output.';
+      consoleOutput.textContent = finalOutput;
+      setConsoleState('success');
+      setConsoleSummary('Run finished successfully.', 'success');
+      setConsoleDetailsVisibility(true);
+      if (currentExpected) {
+        const isCorrect = normalizeOutput(finalOutput) === normalizeOutput(currentExpected);
+        if (inlineOutput) {
+          inlineOutput.textContent = normalizeOutput(finalOutput) || 'No output yet.';
+        }
+        if (isCorrect) {
+          setStatus('Correct! Great job.', 'success');
+          setInlineStatus('Correct', 'green');
+          stepSuccesses[flowIndex] = (stepSuccesses[flowIndex] || 0) + 1;
+          if (stepSuccesses[flowIndex] === 1) {
+            saveLessonProgress();
+          }
+          unlockNextStep();
+        } else {
+          setStatus('Not quite yet. Check your output.', 'error');
+          setInlineStatus('Try again', 'gray');
+        }
+        attempts.push({
+          status: isCorrect ? 'Correct' : 'Try again',
+          time: new Date().toLocaleTimeString(),
+          output: normalizeOutput(finalOutput).slice(0, 120) || 'No output'
+        });
+        updateAttempts();
+      } else {
+        setStatus('Run complete.', 'success');
+        setInlineStatus('Completed', 'green');
+      }
+    } catch (error) {
+      const rawError = (output ? `${output}\n` : '') + `Error: ${error.message}`;
+      const info = extractErrorInfo(rawError);
+      consoleOutput.textContent = info.details || rawError;
+      setStatus('Code error. Fix and run again.', 'error');
+      setInlineStatus('Error', 'gray');
+      setConsoleState('error');
+      setConsoleSummary(info.summary || 'Code error. Fix and run again.', 'error');
+      lastConsoleDetails = info.details || rawError;
+      setConsoleDetailsVisibility(false);
+      errorLine = info.lineNumber;
+      updateLineNumbers();
+      attempts.push({
+        status: 'Error',
+        time: new Date().toLocaleTimeString(),
+        output: (output + ' ' + error.message).trim().slice(0, 120)
+      });
+      updateAttempts();
+    }
+  }
+
+  function unlockNextStep() {
+    if (flowSteps) {
+      if (flowIndex === flowSteps.length - 1) {
+        goToQuiz();
+      } else {
+        nextStepBtn.classList.remove('disabled');
+        if (autoAdvanceToggle && autoAdvanceToggle.checked) {
+          setTimeout(() => {
+            moveStep(1);
+          }, 900);
+        }
+      }
+    } else {
+      goToQuiz();
+    }
+  }
+
+  function goToQuiz() {
+    if (flowSteps) {
+      setStatus('Great job! Saving your progress...', 'success');
+      markLessonComplete();
+      return;
+    }
+    setStatus('Great job! Opening the quiz...', 'success');
+    const quizSection = document.getElementById('quiz');
+    setTimeout(() => {
+      if (quizSection) {
+        window.location.href = `/tutorials/${lessonSlug}#quiz`;
+        return;
+      }
+      if (nextBtn && nextBtn.href) {
+        window.location.href = nextBtn.href;
+        return;
+      }
+      setStatus('Lesson complete! You can continue when ready.', 'success');
+    }, 1200);
+  }
+
+  async function markLessonComplete() {
+    if (autoAdvanceTriggered) {
+      return;
+    }
+    autoAdvanceTriggered = true;
+    try {
+      const response = await fetch(`/tutorials/${lessonSlug}/complete-json`, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': csrfToken
+        }
+      });
+      const data = await response.json();
+      if (response.status === 403 && data && data.redirect_slug) {
+        window.location.href = `/tutorials/${data.redirect_slug}`;
+        return;
+      }
+      if (data && data.success && data.next_slug) {
+        setStatus('Great job! Moving to the next lesson...', 'success');
+        setTimeout(() => {
+          window.location.href = `/tutorials/${data.next_slug}`;
+        }, 1200);
+      } else {
+        setStatus('Lesson completed. You can continue when ready.', 'success');
+        if (nextBtn) {
+          nextBtn.classList.remove('disabled');
+        }
+      }
+    } catch (error) {
+      setStatus('Saved, but could not auto-advance. Use Next lesson.', 'error');
+      if (nextBtn) {
+        nextBtn.classList.remove('disabled');
+      }
+    }
+  }
+
+  function resetEditor() {
+    if (flowSteps) {
+      const step = flowSteps[flowIndex];
+      const task = step && step.task ? step.task : null;
+      editor.value = task && task.starter ? task.starter : '# Write your code here\n';
+    } else if (fallbackTask) {
+      editor.value = fallbackTask.starter || '# Write your code here\n';
+    }
+    consoleOutput.textContent = '';
+    setConsoleState(null);
+    setConsoleSummary(null);
+    errorLine = null;
+    lastConsoleDetails = '';
+    setConsoleDetailsVisibility(true);
+    setStatus('Waiting...', 'idle');
+    setInlineStatus('Waiting', 'gray');
+    if (inlineOutput) {
+      inlineOutput.textContent = 'Run your code to compare.';
+    }
+    autoAdvanceTriggered = false;
+    updateLineNumbers();
+  }
+
+  function renderFlowStep(index) {
+    if (!flowSteps) {
+      return;
+    }
+    const step = flowSteps[index];
+    if (!step) {
+      currentExpected = '';
+      flowTaskCard.style.display = 'none';
+      setStatus('No lesson steps available.', 'idle');
+      resetEditor();
+      return;
+    }
+    const task = step && step.task ? step.task : null;
+    flowTitleEl.textContent = step.title || 'Lesson step';
+    flowStepEl.textContent = `Step ${index + 1} of ${flowSteps.length}`;
+    flowBodyEl.innerHTML = step.body_html || '';
+    if (task) {
+      flowTaskCard.style.display = 'block';
+      flowTaskInstruction.textContent = task.instruction || '';
+      flowTaskOutput.textContent = task.expected_output || '';
+      currentExpected = task.expected_output || '';
+      nextStepBtn.classList.add('disabled');
+      nextStepBtn.classList.add('hidden');
+    } else {
+      flowTaskCard.style.display = 'none';
+      currentExpected = '';
+      nextStepBtn.classList.remove('disabled');
+      nextStepBtn.classList.remove('hidden');
+    }
+    if (flowHintEl) {
+      flowHintEl.textContent = task && task.hint ? task.hint : 'Tip: match the expected output exactly.';
+      flowHintEl.dataset.revealed = 'false';
+    }
+    if (flowSolutionEl) {
+      flowSolutionEl.textContent = task && task.solution ? task.solution : 'Solution is hidden. Try solving before revealing.';
+      flowSolutionEl.dataset.revealed = 'false';
+    }
+    if (revealHintBtn) {
+      revealHintBtn.textContent = 'Reveal hint';
+    }
+    if (revealSolutionBtn) {
+      revealSolutionBtn.textContent = 'Reveal solution';
+    }
+    prevStepBtn.disabled = index === 0;
+    resetEditor();
+    updateOutline();
+    updateProgress();
+  }
+
+  function moveStep(direction) {
+    const nextIndex = flowIndex + direction;
+    if (!flowSteps || nextIndex < 0 || nextIndex >= flowSteps.length) {
+      return;
+    }
+    flowIndex = nextIndex;
+    renderFlowStep(flowIndex);
+    setStatus('Waiting...', 'idle');
+  }
+
+  runBtn.addEventListener('click', () => runPython(editor.value));
+  resetBtn.addEventListener('click', resetEditor);
+  if (editor && lineNumbers) {
+    editor.addEventListener('input', () => {
+      errorLine = null;
+      updateLineNumbers();
+    });
+    editor.addEventListener('scroll', () => {
+      lineNumbers.scrollTop = editor.scrollTop;
+    });
+  }
+  if (consoleToggle) {
+    consoleToggle.addEventListener('click', () => {
+      const expanded = consoleToggle.dataset.expanded === 'true';
+      setConsoleDetailsVisibility(!expanded);
+      if (!expanded && lastConsoleDetails) {
+        consoleOutput.textContent = lastConsoleDetails;
+      }
+    });
+  }
+  if (lessonTabs.length) {
+    lessonTabs.forEach((tab) => {
+      tab.addEventListener('click', () => setPanel(tab.dataset.tab));
+    });
+  }
+  document.body.classList.add('lesson-immersive');
+  if (revealHintBtn) {
+    revealHintBtn.addEventListener('click', () => {
+      flowHintEl.dataset.revealed = 'true';
+      revealHintBtn.textContent = 'Hint revealed';
+    });
+  }
+  if (revealSolutionBtn) {
+    revealSolutionBtn.addEventListener('click', () => {
+      flowSolutionEl.dataset.revealed = 'true';
+      revealSolutionBtn.textContent = 'Solution revealed';
+    });
+  }
+  if (focusBtn) {
+    focusBtn.addEventListener('click', () => {
+      document.body.classList.toggle('focus-mode');
+      focusBtn.textContent = document.body.classList.contains('focus-mode') ? 'Exit focus' : 'Focus mode';
+    });
+  }
+  if (clearAttemptsBtn) {
+    clearAttemptsBtn.addEventListener('click', () => {
+      attempts = [];
+      updateAttempts();
+    });
+  }
+  if (terminalResizer && vscodeBody) {
+    let isDraggingTerminal = false;
+    terminalResizer.addEventListener('mousedown', (event) => {
+      isDraggingTerminal = true;
+      document.body.classList.add('resizing');
+      vscodeBody.classList.remove('terminal-collapsed');
+      event.preventDefault();
+    });
+    document.addEventListener('mousemove', (event) => {
+      if (!isDraggingTerminal) {
+        return;
+      }
+      const rect = vscodeBody.getBoundingClientRect();
+      const size = Math.min(rect.height - 140, Math.max(120, rect.bottom - event.clientY));
+      vscodeBody.style.setProperty('--terminal-size', `${size}px`);
+      lastTerminalSize = `${size}px`;
+    });
+    document.addEventListener('mouseup', () => {
+      isDraggingTerminal = false;
+      document.body.classList.remove('resizing');
+    });
+  }
+  if (toggleTerminalBtn && vscodeBody) {
+    toggleTerminalBtn.addEventListener('click', () => {
+      if (vscodeBody.classList.contains('terminal-collapsed')) {
+        vscodeBody.classList.remove('terminal-collapsed');
+        vscodeBody.style.setProperty('--terminal-size', lastTerminalSize || '50%');
+      } else {
+        const computed = getComputedStyle(vscodeBody).getPropertyValue('--terminal-size');
+        lastTerminalSize = computed && computed.trim() ? computed.trim() : lastTerminalSize;
+        vscodeBody.classList.add('terminal-collapsed');
+        vscodeBody.style.setProperty('--terminal-size', '56px');
+      }
+    });
+  }
+  if (outputTabs.length) {
+    outputTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        outputTabs.forEach((tab) => tab.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.target;
+        if (target === 'attempts') {
+          attemptsPanel.classList.remove('hidden');
+          consoleOutput.classList.add('hidden');
+        } else {
+          attemptsPanel.classList.add('hidden');
+          consoleOutput.classList.remove('hidden');
+        }
+      });
+    });
+  }
+  if (resizer && lessonSplit) {
+    let isDragging = false;
+    resizer.addEventListener('mousedown', (event) => {
+      isDragging = true;
+      document.body.classList.add('resizing');
+      event.preventDefault();
+    });
+    document.addEventListener('mousemove', (event) => {
+      if (!isDragging) {
+        return;
+      }
+      const rect = lessonSplit.getBoundingClientRect();
+      const offset = event.clientX - rect.left;
+      const leftPercent = Math.min(65, Math.max(35, (offset / rect.width) * 100));
+      lessonSplit.style.setProperty('--lesson-left', `${leftPercent}%`);
+    });
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+      document.body.classList.remove('resizing');
+    });
+  }
+  if (flowSteps) {
+    nextStepBtn.addEventListener('click', () => {
+      if (nextStepBtn.classList.contains('disabled')) {
+        return;
+      }
+      moveStep(1);
+    });
+    prevStepBtn.addEventListener('click', () => moveStep(-1));
+    renderFlowStep(flowIndex);
+    updateAttempts();
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  } else {
+    currentExpected = fallbackTask ? fallbackTask.expected_output : '';
+    resetEditor();
+  }
+
+  if (welcomeOverlay) {
+    setTimeout(() => {
+      welcomeOverlay.classList.add('hidden');
+    }, 2200);
+  }
+</script>
+{% endif %}
+{% endblock %}

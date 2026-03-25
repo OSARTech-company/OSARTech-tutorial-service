@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My Enrollments - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">My enrollments</h2>
+      <p class="section-subtitle">Keep track of the plans you are following.</p>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('index') }}">Back to dashboard</a>
+  </div>
+
+  {% if enrollments %}
+  <div class="grid">
+    {% for enrollment in enrollments %}
+    <div class="card">
+      <span class="pill">{{ enrollment.language }}</span>
+      <h3 class="card-title">{{ enrollment.study_plan.name }}</h3>
+      <p class="card-meta">Enrolled: {{ enrollment.enrolled_at.strftime('%Y-%m-%d') if enrollment.enrolled_at else 'N/A' }}</p>
+      <p class="card-meta">Duration: {{ enrollment.study_plan.duration }}</p>
+      <div class="card-actions">
+        {% if enrollment.status == 'active' %}
+        <span class="badge badge-green">Active</span>
+        {% else %}
+        <span class="badge badge-gray">{{ enrollment.status|capitalize }}</span>
+        {% endif %}
+        <a class="btn btn-secondary" href="{{ url_for('get_tutorials') }}">Continue learning</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No enrollments yet</h3>
+    <p class="section-subtitle">Start a new learning path to see it here.</p>
+    <a class="btn btn-primary" href="{{ url_for('index') }}">Browse languages</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

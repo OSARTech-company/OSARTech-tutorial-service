@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=static_version) }}">
+    {% block head_extra %}{% endblock %}
+  </head>
+  <body class="{% block body_class %}{% endblock %}">
+    <div class="backdrop">
+      <span class="backdrop-orb orb-1"></span>
+      <span class="backdrop-orb orb-2"></span>
+      <span class="backdrop-orb orb-3"></span>
+    </div>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand" href="{{ url_for('index') if current_user.is_authenticated else url_for('landing') }}">
+          <img class="brand-logo" src="{{ url_for('static', filename=app_logo) }}" alt="{{ app_name }} logo">
+          <span class="brand-text">
+            <span class="brand-name">{{ app_name }}</span>
+            <span class="brand-tagline">Learn. Build. Ship.</span>
+          </span>
+        </a>
+      </header>
+
+      <div class="page-layout">
+        <aside class="sidebar">
+          <nav class="sidebar-nav">
+            <a class="nav-link {% if request.path == '/' or request.path.startswith('/home') %}active{% endif %}" href="{{ url_for('index') if current_user.is_authenticated else url_for('landing') }}">Home</a>
+            <a class="nav-link {% if request.path.startswith('/categories') %}active{% endif %}" href="{{ url_for('get_categories') }}">Categories</a>
+            <a class="nav-link {% if request.path.startswith('/tutorials') %}active{% endif %}" href="{{ url_for('get_tutorials') }}">Tutorials</a>
+            {% if current_user.is_authenticated %}
+            <a class="nav-link {% if request.path.startswith('/practice') %}active{% endif %}" href="{{ url_for('practice') }}">Practice</a>
+            <a class="nav-link {% if request.path.startswith('/my-enrollments') %}active{% endif %}" href="{{ url_for('my_enrollments') }}">Enrollments</a>
+            <a class="nav-link {% if request.path.startswith('/favorites') %}active{% endif %}" href="{{ url_for('favorites') }}">Favorites</a>
+            <a class="nav-link {% if request.path.startswith('/notes') %}active{% endif %}" href="{{ url_for('my_notes') }}">My Notes</a>
+            {% endif %}
+            {% if current_user.is_authenticated and is_super_admin_user %}
+            <a class="nav-link {% if request.path.startswith('/admin') %}active{% endif %}" href="{{ url_for('admin_dashboard_view') }}">Admin</a>
+            {% endif %}
+          </nav>
+          <div class="sidebar-footer">
+            {% if current_user.is_authenticated %}
+            <span class="user-chip">Hi, {{ current_user.username }}</span>
+            {% if is_super_admin_user %}
+            <span class="badge badge-amber">Super Admin</span>
+            {% endif %}
+            <a class="btn btn-ghost btn-block" href="{{ url_for('logout') }}">Logout</a>
+            {% else %}
+            <a class="btn btn-ghost btn-block" href="{{ url_for('login') }}">Login</a>
+            <a class="btn btn-primary btn-block" href="{{ url_for('register') }}">Get Started</a>
+            {% endif %}
+          </div>
+        </aside>
+
+        <main class="page-content">
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            <section class="section flash-section">
+              <div class="flash-messages">
+                {% for category, message in messages %}
+                <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+              </div>
+            </section>
+            {% endif %}
+          {% endwith %}
+          {% block content %}{% endblock %}
+        </main>
+      </div>
+
+      <footer class="site-footer">
+        <div class="footer-inner">
+          <div>
+            <div class="footer-title">{{ app_name }}</div>
+            <p>Professional learning paths for modern developers and ambitious teams.</p>
+          </div>
+          <div class="footer-links">
+            <a href="{{ url_for('landing') }}">Home</a>
+            <a href="{{ url_for('get_categories') }}">Categories</a>
+            <a href="{{ url_for('get_tutorials') }}">Tutorials</a>
+            <a href="{{ url_for('register') }}">Join</a>
+          </div>
+        </div>
+        <div class="footer-note">(c) 2026 {{ app_name }}. All rights reserved.</div>
+      </footer>
+    </div>
+  </body>
+</html>

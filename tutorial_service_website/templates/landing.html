@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}OSAR Tech - Learn Programming Online{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Master programming with focused, practical learning paths.</h1>
+    <p>Build real skills in Python, JavaScript, and modern development workflows with guided tutorials and structured study plans.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('register') }}">Start Learning</a>
+      <a class="btn btn-ghost" href="{{ url_for('get_tutorials') }}">Browse Tutorials</a>
+    </div>
+  </div>
+  <div class="hero-card">
+    <h3>What you get</h3>
+    <p>Curated tutorials, progress tracking, and study plans tailored to your pace.</p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="label">Tutorials</div>
+        <div class="value">500+</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Topics</div>
+        <div class="value">50+</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Learners</div>
+        <div class="value">10k+</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Quick actions</h2>
+      <p class="section-subtitle">Jump into learning or explore what OSAR Tech offers.</p>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card reveal" style="--delay: 0ms;">
+      <h3 class="card-title">Create your account</h3>
+      <p class="card-meta">Start tracking progress and unlock your study plan.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">Get started</a>
+      </div>
+    </div>
+    <div class="card reveal" style="--delay: 120ms;">
+      <h3 class="card-title">Browse tutorials</h3>
+      <p class="card-meta">See the full catalog of lessons and topics.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('get_tutorials') }}">View tutorials</a>
+      </div>
+    </div>
+    <div class="card reveal" style="--delay: 240ms;">
+      <h3 class="card-title">Explore categories</h3>
+      <p class="card-meta">Find topics that match your learning goals.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('login') }}">Login to view</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Why teams and students choose OSAR Tech</h2>
+      <p class="section-subtitle">Professional learning experiences that prioritize clarity and momentum.</p>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card reveal" style="--delay: 0ms;">
+      <h3 class="card-title">Structured learning</h3>
+      <p class="card-meta">Follow guided paths that move from fundamentals to advanced projects.</p>
+    </div>
+    <div class="card reveal" style="--delay: 80ms;">
+      <h3 class="card-title">Career-ready skills</h3>
+      <p class="card-meta">Learn the tools and workflows used by modern engineering teams.</p>
+    </div>
+    <div class="card reveal" style="--delay: 160ms;">
+      <h3 class="card-title">Actionable practice</h3>
+      <p class="card-meta">Short lessons with checkpoints to keep progress visible.</p>
+    </div>
+    <div class="card reveal" style="--delay: 240ms;">
+      <h3 class="card-title">Flexible pace</h3>
+      <p class="card-meta">Study schedules that adapt to your calendar and goals.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Popular learning tracks</h2>
+      <p class="section-subtitle">Choose a path that fits your goals and experience level.</p>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <span class="pill">Beginner</span>
+      <h3 class="card-title">Python Fundamentals</h3>
+      <p class="card-meta">Build strong foundations with clean syntax and real-world exercises.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">Start Python</a>
+      </div>
+    </div>
+    <div class="card">
+      <span class="pill">Intermediate</span>
+      <h3 class="card-title">Modern JavaScript</h3>
+      <p class="card-meta">Master ES6+, async patterns, and frontend tooling.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">Start JavaScript</a>
+      </div>
+    </div>
+    <div class="card">
+      <span class="pill">Advanced</span>
+      <h3 class="card-title">Systems Programming</h3>
+      <p class="card-meta">Build performance-minded software and understand memory safety.</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">Start Systems</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="hero">
+  <div>
+    <h2>Ready to level up?</h2>
+    <p>Join OSAR Tech and build real momentum in your learning journey.</p>
+  </div>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="{{ url_for('register') }}">Create free account</a>
+    <a class="btn btn-ghost" href="{{ url_for('login') }}">I already have an account</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Categories - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Browse categories</h2>
+      <p class="section-subtitle">Discover tutorials by topic and focus area.</p>
+    </div>
+  </div>
+
+  <div class="grid">
+    {% for category in categories %}
+    <div class="card">
+      <span class="pill">{{ category.tutorials_count }} tutorials</span>
+      <h3 class="card-title">{{ category.name }}</h3>
+      <p class="card-meta">{{ category.description }}</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="/tutorials?category={{ category.slug }}">View tutorials</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <h3>No categories yet</h3>
+      <p class="section-subtitle">Create categories to organize tutorials.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Go home</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% if pagination and pagination.total_pages > 1 %}
+  <div class="pagination">
+    {% if pagination.has_prev %}
+    <a class="page-link" href="{{ url_for('get_categories', page=pagination.page - 1) }}">Previous</a>
+    {% else %}
+    <span class="page-link disabled">Previous</span>
+    {% endif %}
+    <span class="page-link active">Page {{ pagination.page }} of {{ pagination.total_pages }}</span>
+    {% if pagination.has_next %}
+    <a class="page-link" href="{{ url_for('get_categories', page=pagination.page + 1) }}">Next</a>
+    {% else %}
+    <span class="page-link disabled">Next</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

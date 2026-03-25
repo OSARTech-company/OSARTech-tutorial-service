@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}My Notes - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">My lesson notes</h2>
+      <p class="section-subtitle">Quick access to your saved notes.</p>
+    </div>
+  </div>
+  {% if notes %}
+  <div class="grid">
+    {% for note in notes %}
+    <div class="card">
+      <h3 class="card-title">{{ note.tutorial.title }}</h3>
+      <p class="card-meta">{{ note.tutorial.description }}</p>
+      <div class="divider"></div>
+      <p class="card-meta">{{ note.content }}</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=note.tutorial.slug) }}">Open lesson</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No notes yet</h3>
+    <p class="section-subtitle">Save notes from any lesson and they will appear here.</p>
+    <a class="btn btn-primary" href="{{ url_for('get_tutorials') }}">Browse lessons</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

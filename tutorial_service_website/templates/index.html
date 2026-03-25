@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - OSAR Tech{% endblock %}
+{% block content %}
+<section class="dashboard-hero">
+  <div class="dashboard-hero-text">
+    <span class="pill">Dashboard</span>
+    <h1>Welcome back, {{ current_user.username }}.</h1>
+    <p>Track your learning, jump into new lessons, and keep your momentum strong.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('get_tutorials') }}">Continue Learning</a>
+      <a class="btn btn-ghost" href="{{ url_for('my_enrollments') }}">View Enrollments</a>
+    </div>
+    <div class="streak-card">
+      <span class="badge badge-green">Streak</span>
+      <p>{{ streak_days }} day{{ '' if streak_days == 1 else 's' }} in a row</p>
+    </div>
+  </div>
+  <div class="dashboard-hero-card">
+    <h3>Today's progress</h3>
+    <p class="card-meta">A quick snapshot of your learning space.</p>
+    <div class="dashboard-stats">
+      <div class="stat-block">
+        <span>Categories</span>
+        <strong>{{ categories_count }}</strong>
+      </div>
+      <div class="stat-block">
+        <span>Tutorials</span>
+        <strong>{{ tutorials_count }}</strong>
+      </div>
+      <div class="stat-block">
+        <span>Profile</span>
+        <strong>{{ "Complete" if has_profile else "Pending" }}</strong>
+      </div>
+    </div>
+    <div class="dashboard-progress">
+      <div>
+        <h4>Suggested next step</h4>
+        {% if progress_overview %}
+        <p class="card-meta">{{ progress_overview.completed }} of {{ progress_overview.total }} lessons completed in {{ progress_overview.plan }}.</p>
+        {% else %}
+        <p class="card-meta">Pick a fresh topic or resume your current plan.</p>
+        {% endif %}
+      </div>
+      {% if progress_overview and progress_overview.next_up %}
+      <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=progress_overview.next_up.slug) }}">Continue: {{ progress_overview.next_up.title }}</a>
+      {% else %}
+      <a class="btn btn-secondary" href="{{ url_for('get_tutorials') }}">Find a lesson</a>
+      {% endif %}
+    </div>
+    {% if progress_overview %}
+    <div class="progress-bar">
+      <span style="width: {{ progress_overview.percent }}%"></span>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="dashboard-grid">
+  <div class="dashboard-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="section-title">Quick actions</h2>
+        <p class="section-subtitle">Jump into the places you use most.</p>
+      </div>
+    </div>
+    <div class="panel-actions">
+      <a class="panel-link" href="{{ url_for('get_categories') }}">
+        <div>
+          <h3>Browse categories</h3>
+          <p>Explore tutorials by specialization.</p>
+        </div>
+        <span>-></span>
+      </a>
+      <a class="panel-link" href="{{ url_for('get_tutorials') }}">
+        <div>
+          <h3>Explore tutorials</h3>
+          <p>Pick up where you left off.</p>
+        </div>
+        <span>-></span>
+      </a>
+      <a class="panel-link" href="{{ url_for('my_enrollments') }}">
+        <div>
+          <h3>Study plans</h3>
+          <p>Manage your learning paths.</p>
+        </div>
+        <span>-></span>
+      </a>
+    </div>
+  </div>
+
+  <div class="dashboard-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="section-title">Popular learning tracks</h2>
+        <p class="section-subtitle">Start a new path or refresh a key skill.</p>
+      </div>
+    </div>
+    <div class="track-grid">
+      <div class="track-card">
+        <span class="pill">Beginner</span>
+        <h3>Python Fundamentals</h3>
+        <p>Solid foundations for automation, data, and web development.</p>
+        <a class="btn btn-secondary" href="{{ url_for('enroll_language', language='Python') }}">Enroll in Python</a>
+      </div>
+      <div class="track-card">
+        <span class="pill">Intermediate</span>
+        <h3>Modern JavaScript</h3>
+        <p>Build interactive web experiences with confidence.</p>
+        <a class="btn btn-secondary" href="{{ url_for('enroll_language', language='JavaScript') }}">Enroll in JavaScript</a>
+      </div>
+      <div class="track-card">
+        <span class="pill">Advanced</span>
+        <h3>Systems and performance</h3>
+        <p>Optimize, debug, and build for production scale.</p>
+        <a class="btn btn-secondary" href="{{ url_for('get_tutorials') }}">Explore advanced</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Top learners</h2>
+      <p class="section-subtitle">See who is completing the most lessons.</p>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('download_tutorial_bundle') }}">Download all lessons</a>
+  </div>
+  <div class="card">
+    {% if top_learners %}
+    <div class="leaderboard">
+      {% for username, count in top_learners %}
+      <div class="leaderboard-row">
+        <span>{{ loop.index }}. {{ username }}</span>
+        <span class="badge badge-blue">{{ count }} completed</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="card-meta">No completed lessons yet. Be the first!</p>
+    {% endif %}
+  </div>
+</section>
+
+{% if recent_tutorials %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Recently added tutorials</h2>
+      <p class="section-subtitle">Fresh content to keep your momentum strong.</p>
+    </div>
+  </div>
+  <div class="grid">
+    {% for tutorial in recent_tutorials %}
+    <div class="card">
+      <h3 class="card-title">{{ tutorial.title }}</h3>
+      <p class="card-meta">{{ tutorial.description }}</p>
+      <div class="card-meta">Views: {{ tutorial.views }}</div>
+      <div class="card-actions">
+        <a class="btn btn-ghost" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}">View details</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

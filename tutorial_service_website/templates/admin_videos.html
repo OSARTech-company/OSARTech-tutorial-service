@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% block title %}Manage Lesson Videos - OSAR Tech{% endblock %}
+{% block head_extra %}
+<style>
+  .drop-zone {
+    border: 2px dashed #9fb4d9;
+    border-radius: 14px;
+    padding: 1rem;
+    background: rgba(226, 237, 255, 0.4);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .drop-zone.dragover {
+    border-color: #3b82f6;
+    background: rgba(191, 219, 254, 0.55);
+  }
+  .drop-zone-title {
+    margin: 0 0 0.35rem;
+    font-weight: 600;
+  }
+  .drop-zone-help {
+    margin: 0;
+    color: #4b5563;
+  }
+  .upload-progress {
+    margin-top: 0.85rem;
+    display: none;
+  }
+  .upload-progress.visible {
+    display: block;
+  }
+  .upload-progress-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: #e5e7eb;
+    overflow: hidden;
+  }
+  .upload-progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    transition: width 0.15s linear;
+  }
+  .upload-progress-text {
+    margin-top: 0.35rem;
+    color: #4b5563;
+    font-size: 0.9rem;
+  }
+  .upload-status {
+    margin-top: 0.5rem;
+    font-size: 0.92rem;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h1>Lesson video management</h1>
+    <p>Upload videos for a specific lesson and language. Uploaded videos automatically appear on the lesson video page.</p>
+  </div>
+  <div class="hero-card">
+    <h3>Filter</h3>
+    <form method="get" class="form-grid">
+      <div class="form-group">
+        <label for="language">Language</label>
+        <select id="language" name="language">
+          <option value="">All languages</option>
+          {% for lang in languages %}
+          <option value="{{ lang }}" {% if selected_language == lang %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-secondary" type="submit">Apply filter</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <h2 class="section-title">Upload new lesson video</h2>
+    <div class="divider"></div>
+    <form id="video-upload-form" method="post" enctype="multipart/form-data" class="form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="tutorial_id">Lesson</label>
+        <select id="tutorial_id" name="tutorial_id" required>
+          <option value="">Select a lesson</option>
+          {% for tut in tutorials %}
+          <option value="{{ tut.id }}">{{ tut.title }}{% if tut.study_plan %} ({{ tut.study_plan.language }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="language_input">Language</label>
+        <input id="language_input" name="language" type="text" placeholder="e.g., Python" value="{{ selected_language or '' }}">
+      </div>
+      <div class="form-group">
+        <label for="title">Video title</label>
+        <input id="title" name="title" type="text" placeholder="Optional custom title">
+      </div>
+      <div class="form-group">
+        <label for="sort_order">Sort order</label>
+        <input id="sort_order" name="sort_order" type="number" value="0" min="0">
+      </div>
+      <div class="form-group">
+        <label for="video_file">Video file</label>
+        <div id="video-drop-zone" class="drop-zone">
+          <p class="drop-zone-title">Drag and drop video here</p>
+          <p class="drop-zone-help">Or choose file from your computer.</p>
+        </div>
+        <input id="video_file" name="video_file" type="file" accept="video/mp4,video/webm,video/ogg,video/quicktime" required>
+        <div id="upload-progress" class="upload-progress">
+          <div class="upload-progress-track">
+            <div id="upload-progress-fill" class="upload-progress-fill"></div>
+          </div>
+          <div id="upload-progress-text" class="upload-progress-text">0%</div>
+          <div id="upload-status" class="upload-status card-meta"></div>
+        </div>
+      </div>
+      <button id="upload-submit" class="btn btn-primary" type="submit">Upload video</button>
+    </form>
+  </div>
+</section>
+
+<section class="section">
+  <div class="card">
+    <h2 class="section-title">Uploaded videos</h2>
+    <div class="divider"></div>
+    {% if videos %}
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Lesson</th>
+          <th>Language</th>
+          <th>Title</th>
+          <th>File</th>
+          <th>Order</th>
+          <th>Uploaded</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for video in videos %}
+        <tr>
+          <td>{{ video.tutorial.title if video.tutorial else video.tutorial_id }}</td>
+          <td>{{ video.language }}</td>
+          <td>{{ video.title }}</td>
+          <td><a href="{{ url_for('static', filename=video.file_path) }}" target="_blank">Open</a></td>
+          <td>{{ video.sort_order }}</td>
+          <td>{{ video.created_at.strftime('%Y-%m-%d %H:%M') if video.created_at else '' }}</td>
+          <td>
+            <form method="post" action="{{ url_for('admin_delete_video', video_id=video.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="card-meta">No videos uploaded yet for this filter.</p>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+  (function () {
+    const form = document.getElementById('video-upload-form');
+    const fileInput = document.getElementById('video_file');
+    const dropZone = document.getElementById('video-drop-zone');
+    const progressWrap = document.getElementById('upload-progress');
+    const progressFill = document.getElementById('upload-progress-fill');
+    const progressText = document.getElementById('upload-progress-text');
+    const uploadStatus = document.getElementById('upload-status');
+    const submitBtn = document.getElementById('upload-submit');
+    const csrfInput = form ? form.querySelector('input[name="csrf_token"]') : null;
+    const csrfToken = csrfInput ? csrfInput.value : '';
+    const chunkSize = {{ chunk_size_bytes | tojson }};
+    const chunkUploadUrl = {{ chunk_upload_url | tojson }};
+    const chunkCompleteUrl = {{ chunk_complete_url | tojson }};
+    if (!form || !fileInput || !dropZone || !progressWrap || !progressFill || !progressText || !uploadStatus || !submitBtn) {
+      return;
+    }
+
+    let droppedFile = null;
+
+    function setStatus(text) {
+      uploadStatus.textContent = text || '';
+    }
+
+    function resetProgress() {
+      progressFill.style.width = '0%';
+      progressText.textContent = '0%';
+      progressWrap.classList.remove('visible');
+      setStatus('');
+    }
+
+    function applyFile(file) {
+      if (!file) {
+        droppedFile = null;
+        return;
+      }
+      droppedFile = file;
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      fileInput.files = dt.files;
+      setStatus(`Selected: ${file.name}`);
+    }
+
+    function setProgress(percent) {
+      const bounded = Math.min(100, Math.max(0, percent));
+      progressFill.style.width = `${bounded}%`;
+      progressText.textContent = `${bounded}%`;
+    }
+
+    async function uploadChunked(file) {
+      const totalChunks = Math.ceil(file.size / chunkSize);
+      const uploadId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      setStatus(`Uploading in ${totalChunks} chunks...`);
+
+      for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex += 1) {
+        const start = chunkIndex * chunkSize;
+        const end = Math.min(file.size, start + chunkSize);
+        const blob = file.slice(start, end);
+
+        const chunkForm = new FormData();
+        chunkForm.append('csrf_token', csrfToken);
+        chunkForm.append('upload_id', uploadId);
+        chunkForm.append('chunk_index', String(chunkIndex));
+        chunkForm.append('total_chunks', String(totalChunks));
+        chunkForm.append('filename', file.name);
+        chunkForm.append('chunk', blob, file.name);
+
+        const chunkResponse = await fetch(chunkUploadUrl, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/json',
+            'X-CSRFToken': csrfToken
+          },
+          body: chunkForm
+        });
+        if (!chunkResponse.ok) {
+          const payload = await chunkResponse.json().catch(() => ({}));
+          throw new Error(payload.error || 'Chunk upload failed');
+        }
+        const percent = Math.round(((chunkIndex + 1) / (totalChunks + 1)) * 100);
+        setProgress(percent);
+        setStatus(`Uploaded chunk ${chunkIndex + 1} of ${totalChunks}`);
+      }
+
+      const completeForm = new FormData();
+      completeForm.append('csrf_token', csrfToken);
+      completeForm.append('tutorial_id', form.querySelector('#tutorial_id').value);
+      completeForm.append('language', form.querySelector('#language_input').value);
+      completeForm.append('title', form.querySelector('#title').value);
+      completeForm.append('sort_order', form.querySelector('#sort_order').value);
+      completeForm.append('upload_id', uploadId);
+      completeForm.append('filename', file.name);
+      completeForm.append('total_chunks', String(totalChunks));
+
+      const completeResponse = await fetch(chunkCompleteUrl, {
+        method: 'POST',
+        headers: {
+          'Accept': 'application/json',
+          'X-CSRFToken': csrfToken
+        },
+        body: completeForm
+      });
+      if (!completeResponse.ok) {
+        const payload = await completeResponse.json().catch(() => ({}));
+        throw new Error(payload.error || 'Failed to finalize upload');
+      }
+      setProgress(100);
+    }
+
+    function uploadSimple(file) {
+      return new Promise((resolve, reject) => {
+        const formData = new FormData(form);
+        formData.set('video_file', file);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', form.action || window.location.pathname, true);
+
+        xhr.upload.onprogress = (progressEvent) => {
+          if (!progressEvent.lengthComputable) {
+            return;
+          }
+          const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100);
+          setProgress(percent);
+          setStatus(`Uploading... ${percent}%`);
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 400) {
+            setProgress(100);
+            resolve();
+          } else {
+            reject(new Error('Upload failed'));
+          }
+        };
+
+        xhr.onerror = () => reject(new Error('Network error'));
+        xhr.send(formData);
+      });
+    }
+
+    ['dragenter', 'dragover'].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dropZone.classList.add('dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((eventName) => {
+      dropZone.addEventListener(eventName, (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        dropZone.classList.remove('dragover');
+      });
+    });
+    dropZone.addEventListener('drop', (event) => {
+      const files = event.dataTransfer && event.dataTransfer.files ? event.dataTransfer.files : null;
+      if (files && files.length > 0) {
+        applyFile(files[0]);
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files.length > 0) {
+        applyFile(fileInput.files[0]);
+      }
+    });
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const chosenFile = droppedFile || (fileInput.files && fileInput.files[0]);
+      if (!chosenFile) {
+        setStatus('Choose a video file first.');
+        return;
+      }
+      progressWrap.classList.add('visible');
+      submitBtn.disabled = true;
+      setStatus('Preparing upload...');
+
+      const useChunked = chosenFile.size > chunkSize;
+      const uploader = useChunked ? uploadChunked(chosenFile) : uploadSimple(chosenFile);
+      uploader.then(() => {
+        submitBtn.disabled = false;
+        setStatus('Upload completed. Refreshing...');
+        window.setTimeout(() => window.location.reload(), 550);
+      }).catch((error) => {
+        submitBtn.disabled = false;
+        setStatus(error && error.message ? error.message : 'Upload failed. Please try again.');
+      });
+    });
+
+    resetProgress();
+  })();
+</script>
+{% endblock %}

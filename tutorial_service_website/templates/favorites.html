@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Favorites - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Your favorites</h2>
+      <p class="section-subtitle">Quick access to the tutorials you saved.</p>
+    </div>
+  </div>
+
+  {% if tutorials %}
+  <div class="grid">
+    {% for tutorial in tutorials %}
+    <div class="card">
+      <span class="pill">{{ tutorial.difficulty or "All levels" }}</span>
+      <h3 class="card-title">{{ tutorial.title }}</h3>
+      <p class="card-meta">{{ tutorial.description }}</p>
+      <div class="card-actions">
+        <a class="btn btn-secondary" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}">Open tutorial</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h3>No favorites yet</h3>
+    <p class="section-subtitle">Save tutorials so you can return to them quickly.</p>
+    <a class="btn btn-primary" href="{{ url_for('get_tutorials') }}">Browse tutorials</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

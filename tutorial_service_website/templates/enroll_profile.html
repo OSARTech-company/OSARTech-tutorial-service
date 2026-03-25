@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Complete Your Profile - OSAR Tech{% endblock %}
+{% block content %}
+<section class="hero">
+  <div>
+    <h2>Complete your profile</h2>
+    <p>Tell us a bit about yourself so we can personalize your {{ language }} learning plan.</p>
+  </div>
+  <div class="hero-card">
+    <h3>Current track</h3>
+    <p>{{ language }} study path</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="form-card">
+    <form method="POST" action="{{ url_for('submit_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="language" value="{{ language }}">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" placeholder="Enter your full name" required>
+        </div>
+        <div class="form-group">
+          <label for="age">Age</label>
+          <input type="number" id="age" name="age" placeholder="Enter your age" min="1" max="150" required>
+        </div>
+        <div class="form-group">
+          <label for="date_of_birth">Date of birth</label>
+          <input type="date" id="date_of_birth" name="date_of_birth" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Continue to study plans</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

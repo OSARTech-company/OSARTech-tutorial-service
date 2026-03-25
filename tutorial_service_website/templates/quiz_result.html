@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Quiz Review - {{ tutorial.title }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Quiz review</h2>
+      <p class="section-subtitle">{{ tutorial.title }}</p>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-ghost" href="{{ url_for('tutorial_detail', slug=tutorial.slug) }}#quiz">Retry quiz</a>
+      <a class="btn btn-ghost" href="{{ url_for('quiz_history', slug=tutorial.slug) }}">View history</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="quiz-summary">
+      <span class="badge {% if attempt.passed %}badge-green{% else %}badge-gray{% endif %}">
+        Score: {{ attempt.score }}%
+      </span>
+      <span class="card-meta">{{ attempt.correct }} / {{ attempt.total }} correct</span>
+      <span class="card-meta">Attempted: {{ attempt.created_at.strftime('%Y-%m-%d %H:%M') if attempt.created_at else '' }}</span>
+    </div>
+    <div class="divider"></div>
+    {% for item in review_items %}
+    <div class="quiz-item">
+      <p><strong>{{ loop.index }}. {{ item.question }}</strong></p>
+      <div class="quiz-options">
+        {% for option in item.options %}
+        {% set idx = loop.index0 %}
+        <div class="quiz-option">
+          <span class="badge {% if idx == item.correct_index %}badge-green{% else %}badge-gray{% endif %}">
+            {% if idx == item.correct_index %}Correct{% else %}Option{% endif %}
+          </span>
+          <span {% if idx == item.selected_index %}style="font-weight:600"{% endif %}>
+            {{ option }}
+          </span>
+          {% if idx == item.selected_index %}
+          <span class="badge {% if item.is_correct %}badge-green{% else %}badge-gray{% endif %}">
+            Your answer
+          </span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

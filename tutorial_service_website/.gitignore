@@ -7,3 +7,8 @@ pytest-cache-files-*/
 tmp/
 *.log
 ...
+static/videos/*.mp4
+static/videos/*.webm
+static/videos/*.mov
+static/videos/*.ogg
+static/videos/*.m4v

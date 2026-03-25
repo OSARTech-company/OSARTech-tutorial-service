@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Study Plans - OSAR Tech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="section-header">
+    <div>
+      <h2 class="section-title">Choose your {{ language }} study plan</h2>
+      <p class="section-subtitle">Pick a schedule that matches your time and goals.</p>
+    </div>
+    <a class="btn btn-ghost" href="{{ url_for('index') }}">Back to dashboard</a>
+  </div>
+
+  <div class="grid">
+    {% for plan in plans %}
+    <div class="card">
+      <span class="pill">{{ plan.difficulty }}</span>
+      <h3 class="card-title">{{ plan.name }}</h3>
+      <p class="card-meta">{{ plan.description }}</p>
+      <div class="card-meta">Duration: {{ plan.duration }}</div>
+      <div class="card-meta">Tutorials: {{ plan.tutorials_count }}</div>
+      <div class="card-actions">
+        <a class="btn btn-primary" href="{{ url_for('enroll_study_plan', plan_id=plan.id) }}">Select plan</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
